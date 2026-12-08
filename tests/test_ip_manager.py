@@ -37,3 +37,23 @@ def test_invalid_network():
     result = manager.validate_network("192.168.1.0/33")
     
     assert result["success"] is False
+    
+def test_subnet_details():
+
+    manager = IPManager()
+
+    result = manager.get_subnet_details("192.168.1.0/24")
+
+    assert result["success"] is True
+    assert result["network_address"] == "192.168.1.0"
+    assert result["broadcast_address"] == "192.168.1.255"
+    assert result["usable_hosts"] == 254
+
+
+def test_invalid_subnet():
+
+    manager = IPManager()
+
+    result = manager.get_subnet_details("192.168.1.0/33")
+
+    assert result["success"] is False
