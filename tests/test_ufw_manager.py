@@ -22,7 +22,8 @@ def test_get_status():
         command = mock_run.call_args[0][0]
         
         assert command == [
-            "sudo", "-n", "ufw", "allow", "8080/tcp"
+            "sudo", "-n", "ufw",
+            "status", "verbose"
         ]
         
 def test_invalid_port():
@@ -41,7 +42,7 @@ def test_invalid_protocol():
     result = firewall.allow_port(8080, "http")
     
     assert result["success"] is False
-    assert result["output"] == "Invalid protocol."
+    assert result["output"] == "Invalid protocol"
     
 def test_command_failure():
     
