@@ -1,87 +1,126 @@
 import ipaddress
 
+
 class IPManager:
-    def validate_ip(self, ip):
+
+    @staticmethod
+    def validate_ip(ip_address):
+        """Validate an IPv4 or IPv6 address."""
+
         try:
-            address = ipaddress.ip_address(ip)
-            
+            ip = ipaddress.ip_address(ip_address)
+
             return {
                 "success": True,
-                "version": address.version,
-                "output": f"Valid IPv{address.version} address"
+                "version": ip.version,
+                "output": f"Valid IPv{ip.version} address"
             }
-        except ValueError:
-            
+
+        except (ValueError, TypeError):
             return {
                 "success": False,
                 "version": None,
                 "output": "Invalid IP address"
             }
-            
-    def validate_network(self, network):
+
+    @staticmethod
+    def validate_network(network):
+        """Validate an IPv4 or IPv6 network."""
+
         try:
-            subnet = ipaddress.ip_network(
-                network,
-                strict=False
-            )
-            
+            net = ipaddress.ip_network(network, strict=False)
+
             return {
                 "success": True,
-                "network": str(subnet),
-                "total_addresses": subnet.num_addresses,
-                "output": "valid network"
+                "network": str(net),
+                "version": net.version,
+                "total_addresses": net.num_addresses,
+                "output": "Valid network address"
             }
-        except ValueError:
-            
+
+        except (ValueError, TypeError):
             return {
                 "success": False,
                 "network": None,
+                "version": None,
                 "total_addresses": 0,
-                "output": "Invalid network"
+                "output": "Invalid network address"
             }
-            
-    def get_subnet_details(self, network):
+
+    @staticmethod
+    def get_subnet_details(network):
+        """Calculate subnet details for an IPv4 network."""
 
         try:
-            subnet = ipaddress.ip_network(network, strict=False)
+            net = ipaddress.ip_network(network, strict=False)
 
-            if subnet.version != 4:
+            if net.version != 4:
                 return {
                     "success": False,
                     "output": "IPv4 networks only"
                 }
 
-            total = subnet.num_addresses
+            network_address = str(net.network_address)
+            broadcast_address = str(net.broadcast_address)
+            subnet_mask = str(net.netmask)
 
-            if subnet.prefixlen <= 30:
-                usable_hosts = total - 2
-                first_usable = str(subnet.network_address + 1)
-                last_usable = str(subnet.broadcast_address - 1)
+            total_addresses = net.num_addresses
+            prefix_length = net.prefixlen
 
-            elif subnet.prefixlen == 31:
-                usable_hosts = 2
-                first_usable = str(subnet.network_address)
-                last_usable = str(subnet.broadcast_address)
-
-            else:
+            # Handle /32 networks.
+            if prefix_length == 32:
                 usable_hosts = 1
-                first_usable = str(subnet.network_address)
-                last_usable = str(subnet.network_address)
+                first_host = network_address
+                last_host = network_address
+
+            # Handle /31 point-to-point networks.
+            elif prefix_length == 31:
+                usable_hosts = 2
+                first_host = network_address
+                last_host = broadcast_address
+
+            # Handle normal IPv4 networks.
+            else:
+                usable_hosts = total_addresses - 2
+
+                first_host = str(
+                    net.network_address + 1
+                )
+
+                last_host = str(
+                    net.broadcast_address - 1
+                )
 
             return {
                 "success": True,
-                "network_address": str(subnet.network_address),
-                "broadcast_address": str(subnet.broadcast_address),
-                "subnet_mask": str(subnet.netmask),
-                "prefix_length": subnet.prefixlen,
-                "total_addresses": total,
+
+                # Network information
+                "network": network_address,
+                "network_address": network_address,
+
+                # Broadcast information
+                "broadcast": broadcast_address,
+                "broadcast_address": broadcast_address,
+
+                # Subnet information
+                "netmask": subnet_mask,
+                "subnet_mask": subnet_mask,
+                "prefix": prefix_length,
+                "prefix_length": prefix_length,
+
+                # Address calculations
+                "total_addresses": total_addresses,
                 "usable_hosts": usable_hosts,
-                "first_usable": first_usable,
-                "last_usable": last_usable
+
+                # Host range
+                "first_host": first_host,
+                "last_host": last_host,
+
+                "output": "Subnet details calculated successfully"
             }
 
-        except ValueError:
+        except (ValueError, TypeError):
             return {
                 "success": False,
-                "output": "Invalid network"
+                "output": "Invalid network address"
             }
